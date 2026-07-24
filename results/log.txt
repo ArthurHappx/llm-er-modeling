@@ -1,0 +1,2 @@
+INFO: Parsed 18 checklist files.
+INFO: Wrote results to results.

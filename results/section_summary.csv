@@ -1,0 +1,7 @@
+Section,Mean,Std,Min,Max,N
+Clarity,83.33,19.7,40.0,100.0,18
+Completeness,16.67,19.7,0.0,60.0,18
+Correctness,38.89,27.42,0.0,83.33,18
+Flexibility,51.85,28.52,0.0,100.0,18
+Implementability,44.44,16.17,0.0,50.0,18
+Simplicity,83.33,18.47,40.0,100.0,18

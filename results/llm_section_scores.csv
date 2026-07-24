@@ -1,0 +1,13 @@
+LLM,Section,Checked,Total,Mean Score,Std
+GPT,Completeness,14,45,31.11,17.64
+GPT,Correctness,20,54,37.04,35.14
+GPT,Clarity,38,45,84.44,16.67
+GPT,Simplicity,37,45,82.22,18.56
+GPT,Flexibility,16,27,59.26,32.4
+GPT,Implementability,9,18,50.0,0.0
+Qwen,Completeness,1,45,2.22,6.67
+Qwen,Correctness,22,54,40.74,18.84
+Qwen,Clarity,37,45,82.22,23.33
+Qwen,Simplicity,38,45,84.44,19.44
+Qwen,Flexibility,12,27,44.44,23.57
+Qwen,Implementability,7,18,38.89,22.05

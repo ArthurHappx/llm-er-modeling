@@ -1,0 +1,27 @@
+Criterion,Section,Checked,Total,Success Rate
+Attribute names accurately reflect their content.,Clarity,17,18,94.44
+Primary and foreign keys follow a consistent pattern.,Clarity,17,18,94.44
+"Absence of entities with too many attributes (e.g., > 12).",Simplicity,17,18,94.44
+"Minimization of very deep generalization/specialization hierarchies (e.g., > 3).",Simplicity,17,18,94.44
+"Entity names are clear, descriptive, and unambiguous.",Clarity,16,18,88.89
+Attribute types are compatible with the target DBMS.,Implementability,16,18,88.89
+Absence of unnecessary complex relationships.,Simplicity,16,18,88.89
+There are no multiple names for the same concept.,Clarity,14,18,77.78
+Absence of n-ary relationships where two binary ones would suffice.,Simplicity,13,18,72.22
+Highly specific entities were avoided (preference for general concepts).,Flexibility,12,18,66.67
+Subtypes were used only when necessary.,Flexibility,12,18,66.67
+Decomposition of large models into logical submodels.,Simplicity,12,18,66.67
+The layout supports readability (subareas separated by context).,Clarity,11,18,61.11
+There are no duplicated or inconsistent attributes.,Correctness,10,18,55.56
+Attributes are associated with the correct entities.,Correctness,9,18,50.0
+There are no relationships not required by the domain (“spurious relationships”).,Correctness,9,18,50.0
+There are no unnecessary entities.,Correctness,8,18,44.44
+Do the cardinalities correctly represent the business rules?,Completeness,6,18,33.33
+Are there sufficient attributes to characterize each entity?,Completeness,5,18,27.78
+"Relationship types (1:1, 1:N, N:N) are correct.",Correctness,4,18,22.22
+Anticipated domain changes can be implemented with minimal impact.,Flexibility,4,18,22.22
+Have all domain entities been identified?,Completeness,3,18,16.67
+"Minimum constraints (UNIQUE, NOT NULL) have been correctly mapped.",Correctness,2,18,11.11
+Are all required relationships represented in the diagram?,Completeness,1,18,5.56
+Does the model cover all requirements identified in the scope?,Completeness,0,18,0.0
+No requirements demand complex triggers or external logic.,Implementability,0,18,0.0
