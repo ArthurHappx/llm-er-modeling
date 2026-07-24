@@ -16,9 +16,13 @@ from typing import Iterable
 
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib-cache")
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+try:
+    import matplotlib.pyplot as plt
+except ImportError:  # pragma: no cover - depends on the local environment.
+    plt = None
 
 try:
     from scipy import stats
@@ -303,6 +307,47 @@ def llm_section_scores(results: Iterable[ChecklistResult]) -> pd.DataFrame:
     )
 
 
+def llm_prompt_section_scores(results: Iterable[ChecklistResult]) -> pd.DataFrame:
+    aggregate: dict[tuple[str, str, str], dict[str, object]] = defaultdict(
+        lambda: {"checked": 0, "total": 0, "scores": []}
+    )
+    for result in results:
+        checklist_sections: dict[str, list[bool]] = defaultdict(list)
+        for criterion in result.criteria:
+            key = (result.llm, result.prompt, criterion.section)
+            aggregate[key]["checked"] += int(criterion.checked)
+            aggregate[key]["total"] += 1
+            checklist_sections[criterion.section].append(criterion.checked)
+
+        for section, values in checklist_sections.items():
+            key = (result.llm, result.prompt, section)
+            aggregate[key]["scores"].append(percent(sum(values) / len(values)))
+
+    rows = []
+    section_order = {section: index for index, section in enumerate(EXPECTED_SECTIONS)}
+    for (llm, prompt, section), counts in aggregate.items():
+        scores = pd.Series(counts["scores"], dtype="float64")
+        rows.append(
+            {
+                "LLM": llm,
+                "Prompt": prompt,
+                "Section": section,
+                "Checked": counts["checked"],
+                "Total": counts["total"],
+                "Mean Score": percent(counts["checked"] / counts["total"]),
+                "Std": round(scores.std(ddof=1), 2) if len(scores) > 1 else np.nan,
+            }
+        )
+
+    return (
+        pd.DataFrame(rows)
+        .assign(SectionOrder=lambda df: df["Section"].map(section_order).fillna(len(section_order)))
+        .sort_values(["LLM", "Prompt", "SectionOrder", "Section"])
+        .drop(columns=["SectionOrder"])
+        .reset_index(drop=True)
+    )
+
+
 def confidence_interval(values: pd.Series) -> tuple[float, float]:
     if stats is None:
         return (np.nan, np.nan)
@@ -354,11 +399,31 @@ def section_summary(df: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def llm_prompt_section_summary(df: pd.DataFrame) -> pd.DataFrame:
+    id_columns = ["LLM", "Prompt", "Scenario"]
+    available = [section for section in EXPECTED_SECTIONS if section in df.columns]
+    melted = df.melt(id_vars=id_columns, value_vars=available, var_name="Section", value_name="Score")
+    section_order = {section: index for index, section in enumerate(EXPECTED_SECTIONS)}
+    summary = (
+        melted.groupby(["LLM", "Prompt", "Section"], dropna=False)["Score"]
+        .agg(Mean="mean", Std="std", Min="min", Max="max", N="count")
+        .round(2)
+        .reset_index()
+    )
+    return (
+        summary.assign(SectionOrder=lambda df: df["Section"].map(section_order).fillna(len(section_order)))
+        .sort_values(["LLM", "Prompt", "SectionOrder", "Section"])
+        .drop(columns=["SectionOrder"])
+        .reset_index(drop=True)
+    )
+
+
 def write_csv_outputs(
     output_dir: Path,
     quality_df: pd.DataFrame,
     criteria_df: pd.DataFrame,
     llm_section_df: pd.DataFrame,
+    llm_prompt_section_df: pd.DataFrame,
 ) -> dict[str, pd.DataFrame]:
     include_ci = stats is not None
     summaries = {
@@ -367,16 +432,19 @@ def write_csv_outputs(
         "scenario_summary": grouped_summary(quality_df, "Scenario", include_ci),
         "llm_prompt_summary": grouped_summary(quality_df, ["LLM", "Prompt"], include_ci),
         "section_summary": section_summary(quality_df),
+        "llm_prompt_section_summary": llm_prompt_section_summary(quality_df),
     }
 
     quality_df.to_csv(output_dir / "quality_scores.csv", index=False)
     criteria_df.to_csv(output_dir / "criterion_scores.csv", index=False)
     llm_section_df.to_csv(output_dir / "llm_section_scores.csv", index=False)
+    llm_prompt_section_df.to_csv(output_dir / "llm_prompt_section_scores.csv", index=False)
     summaries["llm_summary"].to_csv(output_dir / "llm_summary.csv", index=False)
     summaries["prompt_summary"].to_csv(output_dir / "prompt_summary.csv", index=False)
     summaries["scenario_summary"].to_csv(output_dir / "scenario_summary.csv", index=False)
     summaries["llm_prompt_summary"].to_csv(output_dir / "llm_prompt_summary.csv", index=False)
     summaries["section_summary"].to_csv(output_dir / "section_summary.csv", index=False)
+    summaries["llm_prompt_section_summary"].to_csv(output_dir / "llm_prompt_section_summary.csv", index=False)
     return summaries
 
 
@@ -449,6 +517,9 @@ def write_latex_outputs(output_dir: Path, quality_df: pd.DataFrame, criteria_df:
 
 
 def save_bar_chart(df: pd.DataFrame, x: str, y: str, path: Path, title: str, ylabel: str, dpi: int) -> None:
+    if plt is None:
+        raise RuntimeError("matplotlib is required to generate figures.")
+
     ordered = df.sort_values(y, ascending=False)
     fig_width = max(6, len(ordered) * 0.8)
     fig, ax = plt.subplots(figsize=(fig_width, 4.5))
@@ -465,13 +536,31 @@ def save_bar_chart(df: pd.DataFrame, x: str, y: str, path: Path, title: str, yla
     plt.close(fig)
 
 
-def save_heatmap(df: pd.DataFrame, path: Path, dpi: int) -> None:
-    pivot = df.pivot_table(index="LLM", columns="Prompt", values="CQS", aggfunc="mean")
+def save_heatmap(
+    df: pd.DataFrame,
+    index: str | list[str],
+    columns: str,
+    values: str,
+    path: Path,
+    title: str,
+    colorbar_label: str,
+    dpi: int,
+) -> None:
+    if plt is None:
+        raise RuntimeError("matplotlib is required to generate figures.")
+
+    pivot = df.pivot_table(index=index, columns=columns, values=values, aggfunc="mean")
     fig, ax = plt.subplots(figsize=(max(6, len(pivot.columns) * 1.2), max(4, len(pivot) * 0.8)))
     image = ax.imshow(pivot.fillna(0), cmap="viridis", vmin=0, vmax=100)
-    ax.set_xticks(range(len(pivot.columns)), labels=pivot.columns)
-    ax.set_yticks(range(len(pivot.index)), labels=pivot.index)
-    ax.set_title("Mean CQS by LLM and Prompt")
+
+    def format_label(value: object) -> str:
+        if isinstance(value, tuple):
+            return " / ".join(map(str, value))
+        return str(value)
+
+    ax.set_xticks(range(len(pivot.columns)), labels=[format_label(value) for value in pivot.columns])
+    ax.set_yticks(range(len(pivot.index)), labels=[format_label(value) for value in pivot.index])
+    ax.set_title(title)
 
     for row_index, row_name in enumerate(pivot.index):
         for col_index, col_name in enumerate(pivot.columns):
@@ -479,7 +568,7 @@ def save_heatmap(df: pd.DataFrame, path: Path, dpi: int) -> None:
             label = "" if pd.isna(value) else f"{value:.1f}"
             ax.text(col_index, row_index, label, ha="center", va="center", color="white")
 
-    fig.colorbar(image, ax=ax, label="CQS (%)")
+    fig.colorbar(image, ax=ax, label=colorbar_label)
     fig.tight_layout()
     fig.savefig(path, dpi=dpi)
     plt.close(fig)
@@ -491,6 +580,9 @@ def slugify(value: object) -> str:
 
 
 def save_radar_chart(llm: str, section_df: pd.DataFrame, path: Path, dpi: int) -> None:
+    if plt is None:
+        raise RuntimeError("matplotlib is required to generate figures.")
+
     values_by_section = dict(zip(section_df["Section"], section_df["Mean Score"]))
     labels = EXPECTED_SECTIONS
     values = [float(values_by_section.get(section, 0.0)) for section in labels]
@@ -523,8 +615,12 @@ def write_figures(
     quality_df: pd.DataFrame,
     summaries: dict[str, pd.DataFrame],
     llm_section_df: pd.DataFrame,
+    llm_prompt_section_df: pd.DataFrame,
     dpi: int,
 ) -> None:
+    if plt is None:
+        raise RuntimeError("matplotlib is required to generate figures.")
+
     figures_dir = output_dir / "figures"
     figures_dir.mkdir(parents=True, exist_ok=True)
 
@@ -532,7 +628,26 @@ def write_figures(
     save_bar_chart(summaries["prompt_summary"], "Prompt", "Mean", figures_dir / "prompt_summary.png", "Prompt Performance", "Mean CQS (%)", dpi)
     save_bar_chart(summaries["scenario_summary"], "Scenario", "Mean", figures_dir / "scenario_summary.png", "Scenario Difficulty", "Mean CQS (%)", dpi)
     save_bar_chart(summaries["section_summary"], "Section", "Mean", figures_dir / "section_summary.png", "Section Scores", "Mean Score (%)", dpi)
-    save_heatmap(quality_df, figures_dir / "llm_prompt_heatmap.png", dpi)
+    save_heatmap(
+        quality_df,
+        index="LLM",
+        columns="Prompt",
+        values="CQS",
+        path=figures_dir / "llm_prompt_heatmap.png",
+        title="Mean CQS by LLM and Prompt",
+        colorbar_label="CQS (%)",
+        dpi=dpi,
+    )
+    save_heatmap(
+        llm_prompt_section_df,
+        index=["LLM", "Prompt"],
+        columns="Section",
+        values="Mean Score",
+        path=figures_dir / "llm_prompt_section_heatmap.png",
+        title="Mean Section Score by LLM and Prompt",
+        colorbar_label="Mean Score (%)",
+        dpi=dpi,
+    )
     save_radar_charts(llm_section_df, figures_dir, dpi)
 
 
@@ -546,13 +661,14 @@ def main() -> None:
     quality_df = quality_scores(results)
     criteria_df = criterion_scores(results)
     llm_section_df = llm_section_scores(results)
-    summaries = write_csv_outputs(output_dir, quality_df, criteria_df, llm_section_df)
+    llm_prompt_section_df = llm_prompt_section_scores(results)
+    summaries = write_csv_outputs(output_dir, quality_df, criteria_df, llm_section_df, llm_prompt_section_df)
 
     if args.latex:
         write_latex_outputs(output_dir, quality_df, criteria_df)
 
     if not args.no_figures:
-        write_figures(output_dir, quality_df, summaries, llm_section_df, args.dpi)
+        write_figures(output_dir, quality_df, summaries, llm_section_df, llm_prompt_section_df, args.dpi)
 
     logging.info("Parsed %d checklist files.", len(results))
     logging.info("Wrote results to %s.", output_dir)

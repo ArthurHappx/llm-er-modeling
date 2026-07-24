@@ -117,6 +117,14 @@ Aggregates raw criterion outcomes by `LLM` and `Section`. It reports:
 
 This file is also used to generate the per-LLM radar charts.
 
+### `llm_prompt_section_scores.csv`
+
+Aggregates raw criterion outcomes by `LLM`, `Prompt`, and `Section`. It reports the same raw counts and section-level mean score as `llm_section_scores.csv`, but keeps the prompt split so section comparisons can be made within each model/prompt pair.
+
+### `llm_prompt_section_summary.csv`
+
+Aggregates checklist-level section scores by `LLM`, `Prompt`, and `Section`. It reports mean, standard deviation, minimum, maximum, and sample size for each section within each model/prompt pair.
+
 ## Figure Outputs
 
 When figures are enabled, PNG files are written under `results/figures/`:
@@ -126,6 +134,7 @@ When figures are enabled, PNG files are written under `results/figures/`:
 - `scenario_summary.png`: mean CQS by scenario.
 - `section_summary.png`: mean score by section.
 - `llm_prompt_heatmap.png`: mean CQS by LLM and prompt.
+- `llm_prompt_section_heatmap.png`: mean section score by LLM, prompt, and section.
 - `radar_<llm>.png`: section radar chart for each LLM.
 
 ## LaTeX Outputs
@@ -135,4 +144,3 @@ When `--latex` is provided, the script writes tables under `results/latex/`:
 - `table_quality.tex`: mean and standard deviation by LLM and prompt.
 - `table_sections.tex`: average section scores by LLM and prompt.
 - `table_criteria.tex`: top criteria by success rate.
-
