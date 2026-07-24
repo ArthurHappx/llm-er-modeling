@@ -1,5 +1,5 @@
 ## Check-list  
-`llm: GPT` `prompt: CoT` `scenario: 02`
+`llm: Qwen` `prompt: CoT` `scenario: 02`
 
 ### 1.1. Completeness
 - [ ] Have all domain entities been identified?

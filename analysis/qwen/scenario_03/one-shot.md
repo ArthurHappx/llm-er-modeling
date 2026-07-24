@@ -67,5 +67,3 @@
 - The model does not represent authorization rules for people moving around inside the hospital.
 - The rule that a resident cannot be a coordinator or responsible physician is not enforced.
 - Since there is no capacity attribute, the model cannot properly support alerts related to hospital capacity.
-
-

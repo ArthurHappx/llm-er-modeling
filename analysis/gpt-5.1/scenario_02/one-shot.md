@@ -1,5 +1,5 @@
 ## Check-list  
-`llm: GPT` `prompt: zero` `scenario: 01`
+`llm: GPT` `prompt: zero` `scenario: 02`
 
 ### 1.1. Completeness
 - [ ] Have all domain entities been identified?

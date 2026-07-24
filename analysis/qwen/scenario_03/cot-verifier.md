@@ -67,4 +67,3 @@
 - The model does not store required information about card failure, such as the person who used the card, failure reason, reading attempt, manual validation, or how to mark the card as defective.
 - The model does not properly support access history because there is no `AccessLog`.
 - The model does not adequately enforce the required `NOT NULL` constraints.
-
