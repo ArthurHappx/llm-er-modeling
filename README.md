@@ -1,6 +1,6 @@
 # LLM ER Modeling
 
-This repository contains the datasets, manual evaluations, and automated analysis scripts supporting the experiments presented in the paper [*On the Limitations of Large Language Models for Conceptual Database Modeling*](https://arxiv.org/abs/2605.11986). It provides all artifacts required to reproduce the reported analyses, including the experimental data, checklist-based manual assessments, and scripts for automated evaluation of the generated models against the gold standard.
+This repository contains the datasets, manual evaluations, and automated analysis scripts supporting the experiments presented in the paper [*On the Limitations of Large Language Models for Conceptual Database Modeling*](https://journals-sol.sbc.org.br/index.php/jidm/article/view/7773), published in the Journal of Information and Data Management (JIDM). It provides all artifacts required to reproduce the reported analyses, including the experimental data, checklist-based manual assessments, and scripts for automated evaluation of the generated models against the gold standard.
 
 ## About the paper
 
@@ -37,3 +37,28 @@ python3 scripts/quantitative_analysis.py
 ```
 
 The two scripts answer different questions. `analyze_checklists.py` provides a reusable exploratory analysis of manually annotated checklists (characterizing different quality levels associated with the evolution of an logical relational diagram). `quantitative_analysis.py` reproduces the study analysis, including gold-standard structural comparisons and exploratory statistical tests. See [`scripts/README.md`](scripts/README.md) for details.
+
+## Citation
+
+If you use the data, evaluation artifacts, or analysis scripts in your research, please cite the [paper](https://journals-sol.sbc.org.br/index.php/jidm/article/view/7773):
+
+```bibtex
+@article{felix2026limitations,
+  title = {On the Limitations of Large Language Models for Conceptual Database Modeling},
+  author = {Félix, Arthur and Nogueira, Carlos D. S. and Farias, Eduarda and Campelo, Claudio E. C. and Menezes, Júlia},
+  journal = {Journal of Information and Data Management},
+  year = {2026},
+  month = nov,
+  volume = {17},
+  number = {1},
+  pages = {352--361},
+  doi = {10.5753/jidm.2026.7773},
+  url = {https://journals-sol.sbc.org.br/index.php/jidm/article/view/7773}
+}
+```
+
+The [CITATION.cff](CITATION.cff) file provides machine-readable metadata and sets the paper as the preferred citation for GitHub's **Cite this repository** feature. Citation is requested for academic attribution; it is not an additional condition of the MIT License.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
